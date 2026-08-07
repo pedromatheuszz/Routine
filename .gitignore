@@ -1,0 +1,27 @@
+# Credenciais e configurações locais
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Empacotamento
+build/
+dist/
+*.spec
+static/logo.ico
+
+# Banco SQLite legado (não utilizado pelo Routine)
+*.db
+*.sqlite
+*.sqlite3
+
+# Sistema/editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

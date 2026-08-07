@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="h-full bg-slate-950 text-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <!-- Viewport adjusted for PWA/Mobile Notch support on Android/iOS -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Routine - Sua Rotina Inteligente</title>
+    
+    <!-- PWA Primary Manifest and Theme configuration -->
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#020617">
+    
+    <!-- Apple Mobile Web App Support (iOS Standalone App Mode) -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Routine">
+    <link rel="apple-touch-icon" href="/static/logo-512.png">
+
+    <!-- Google Fonts: Inter & Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        outfit: ['Outfit', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'neon-indigo': '0 0 20px rgba(139, 92, 246, 0.15)', // Custom neon purple shadow to match the new logo
+                        'neon-emerald': '0 0 20px rgba(16, 185, 129, 0.15)',
+                        'glass': '0 8px 32px 0 rgba(0, 0, 0, 0.37)',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Scrollbar styles */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.3);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.2);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.4);
+        }
+        
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .glass-panel-hover:hover {
+            border: 1px solid rgba(139, 92, 246, 0.3); /* Match logo purple */
+            background: rgba(15, 23, 42, 0.6);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Safe area support for iOS notches */
+        body {
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+            padding-left: env(safe-area-inset-left);
+            padding-right: env(safe-area-inset-right);
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col font-sans selection:bg-purple-600 selection:text-white antialiased">
+    
+    <!-- Top Glass Header -->
+    <header class="glass-panel sticky top-0 z-40 px-6 py-4 flex items-center justify-between border-b border-slate-900 shadow-md">
+        <div class="flex items-center space-x-3.5">
+            <!-- Actual custom logo image integration -->
+            <img src="/static/logo-512.png" class="h-10 w-10 object-cover rounded-xl shadow-md shadow-purple-500/10 border border-purple-500/20" alt="Routine Logo">
+            <div>
+                <h1 class="font-outfit text-xl font-bold tracking-tight bg-gradient-to-r from-white via-slate-200 to-purple-300 bg-clip-text text-transparent">
+                    Routine
+                </h1>
+                <p class="text-xs text-slate-400 font-medium tracking-wide uppercase">Gestão de Rotina Suprema</p>
+            </div>
+        </div>
+
+        <!-- Clock & Active Date Info -->
+        <div class="flex items-center space-x-6">
+            <div class="hidden md:flex flex-col items-end">
+                <span id="digital-clock" class="font-outfit text-lg font-semibold text-purple-300 tracking-wide">00:00:00</span>
+                <span id="full-date-display" class="text-xs text-slate-400">Carregando...</span>
+            </div>
+            
+            <!-- Custom Date Selector input -->
+            <div class="flex items-center space-x-2 bg-slate-900/80 rounded-xl border border-slate-800 p-1">
+                <button id="prev-day-btn" class="p-2 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white transition-all">
+                    <i data-lucide="chevron-left" class="h-4 w-4"></i>
+                </button>
+                <div class="flex items-center space-x-2 px-3">
+                    <i data-lucide="calendar" class="h-4 w-4 text-purple-400"></i>
+                    <input type="date" id="global-date-picker" class="bg-transparent border-none text-sm text-slate-200 focus:outline-none cursor-pointer font-medium" />
+                </div>
+                <button id="next-day-btn" class="p-2 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white transition-all">
+                    <i data-lucide="chevron-right" class="h-4 w-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace Container -->
+    <main class="flex-1 overflow-y-auto p-4 md:p-8 space-y-6 max-w-7xl w-full mx-auto">
+        
+        <!-- PWA Install Prompt Banner (Visible on devices that support installation) -->
+        <div id="pwa-install-banner" class="hidden relative overflow-hidden rounded-2xl bg-gradient-to-r from-purple-900/40 via-indigo-950/40 to-slate-900 border border-purple-500/20 p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl">
+            <div class="flex items-center space-x-3.5 z-10">
+                <img src="/static/logo-512.png" class="h-11 w-11 object-cover rounded-xl border border-purple-500/20" alt="App Logo">
+                <div>
+                    <h4 class="font-outfit text-sm font-bold text-white">Instale o Routine no seu dispositivo!</h4>
+                    <p class="text-xs text-slate-400">Tenha uma experiência nativa de aplicativo no Windows, Mac, Linux, Android ou iOS.</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2 z-10 shrink-0">
+                <button onclick="dismissPwaPrompt()" class="text-xs text-slate-400 hover:text-white px-3 py-2 rounded-lg transition-all">Agora não</button>
+                <button id="pwa-install-btn" class="bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-md transition-all">Instalar App</button>
+            </div>
+        </div>
+
+        <!-- Welcome banner with live message -->
+        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-purple-950/40 to-slate-900 border border-slate-900 p-6 md:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-2xl">
+            <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(139,92,246,0.08),transparent_45%)]"></div>
+            <div class="space-y-2 z-10">
+                <h2 id="greeting-message" class="font-outfit text-2xl md:text-3xl font-extrabold text-white">
+                    Olá! Organizador de Rotinas
+                </h2>
+                <p class="text-slate-400 text-sm md:text-base max-w-xl">
+                    Tenha o controle total do seu dia com o Routine. Marque compromissos, agende reuniões importantes e acompanhe seus hábitos diários de forma simples e refinada.
+                </p>
+            </div>
+            <div class="flex gap-3 z-10 shrink-0">
+                <button onclick="openRoutineModal()" class="flex items-center space-x-2 bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-slate-700 text-white font-medium text-sm px-4 py-3 rounded-xl shadow-lg transition-all transform hover:-translate-y-0.5">
+                    <i data-lucide="plus-circle" class="h-4 w-4 text-purple-400"></i>
+                    <span>+ Novo Hábito</span>
+                </button>
+                <button onclick="openEventModal()" class="flex items-center space-x-2 bg-purple-600 hover:bg-purple-500 text-white font-semibold text-sm px-5 py-3 rounded-xl shadow-lg shadow-purple-600/20 hover:shadow-purple-600/30 transition-all transform hover:-translate-y-0.5">
+                    <i data-lucide="calendar-plus" class="h-4 w-4"></i>
+                    <span>+ Agendar Evento</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- KPI dashboard grids -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Card 1: Routine completion progress -->
+            <div class="glass-panel p-6 rounded-2xl flex items-center space-x-5 shadow-neon-indigo">
+                <div class="h-14 w-14 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-400 shrink-0">
+                    <i data-lucide="check-square" class="h-7 w-7"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Progresso da Rotina</span>
+                    <div class="flex items-baseline space-x-2 mt-1">
+                        <span id="kpi-routine-ratio" class="font-outfit text-2xl font-bold text-white">0/0</span>
+                        <span id="kpi-routine-percentage" class="text-sm font-semibold text-purple-400">(0%)</span>
+                    </div>
+                    <!-- Custom progress bar -->
+                    <div class="w-full bg-slate-900 rounded-full h-2 mt-2 overflow-hidden border border-slate-800">
+                        <div id="kpi-routine-bar" class="bg-purple-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 2: Today's pending meetings & tasks -->
+            <div class="glass-panel p-6 rounded-2xl flex items-center space-x-5 shadow-neon-emerald">
+                <div class="h-14 w-14 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-400 shrink-0">
+                    <i data-lucide="calendar-check-2" class="h-7 w-7"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Compromissos de Hoje</span>
+                    <div class="flex items-baseline space-x-2 mt-1">
+                        <span id="kpi-events-today" class="font-outfit text-2xl font-bold text-white">0</span>
+                        <span class="text-sm font-semibold text-emerald-400">Pendentes</span>
+                    </div>
+                    <p id="kpi-events-subtitle" class="text-xs text-slate-400 mt-2 truncate">Nenhum evento agendado para hoje.</p>
+                </div>
+            </div>
+
+            <!-- Card 3: Next Event countdown/focus -->
+            <div class="glass-panel p-6 rounded-2xl flex items-center space-x-5">
+                <div class="h-14 w-14 rounded-xl bg-rose-500/10 flex items-center justify-center text-rose-400 shrink-0">
+                    <i data-lucide="hourglass" class="h-7 w-7"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Próximo Foco</span>
+                    <h4 id="kpi-next-event-title" class="font-outfit text-lg font-bold text-white truncate mt-1">Nenhum evento</h4>
+                    <p id="kpi-next-event-time" class="text-xs text-rose-400 font-semibold mt-1">Livre de compromissos</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dual Column Workspace Area -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <!-- Left Column: Personalized Daily Routine -->
+            <section class="lg:col-span-5 space-y-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <i data-lucide="list-todo" class="h-5 w-5 text-purple-400"></i>
+                        <h3 class="font-outfit text-xl font-bold text-white">Rotina Diária</h3>
+                    </div>
+                    <button onclick="openRoutineModal()" class="text-xs font-semibold text-purple-400 hover:text-purple-300 flex items-center space-x-1 transition-all">
+                        <i data-lucide="plus" class="h-3.5 w-3.5"></i>
+                        <span>Adicionar hábito</span>
+                    </button>
+                </div>
+
+                <!-- Daily Habits Checklist Card -->
+                <div class="glass-panel rounded-2xl overflow-hidden shadow-xl">
+                    <div class="p-4 bg-slate-900/60 border-b border-slate-900 flex justify-between items-center">
+                        <span class="text-xs text-slate-400 font-semibold">Tabela de Hábitos Recorrentes</span>
+                        <span id="routine-date-label" class="text-xs font-bold text-purple-400 uppercase">Hoje</span>
+                    </div>
+                    
+                    <!-- Habits list container -->
+                    <div id="routines-list-container" class="divide-y divide-slate-900/60 max-h-[500px] overflow-y-auto">
+                        <div class="p-8 text-center text-slate-500">
+                            <i data-lucide="refresh-cw" class="h-8 w-8 mx-auto mb-2 animate-spin text-slate-600"></i>
+                            <p class="text-sm">Carregando rotina...</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Column: Scheduled Events & Meetings -->
+            <section class="lg:col-span-7 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-center space-x-2">
+                        <i data-lucide="calendar-days" class="h-5 w-5 text-purple-400"></i>
+                        <h3 class="font-outfit text-xl font-bold text-white">Agenda & Reuniões</h3>
+                    </div>
+                    
+                    <!-- Filter Pill Selector -->
+                    <div class="flex items-center space-x-1 bg-slate-900 rounded-xl p-1 border border-slate-800 text-xs shrink-0 self-start sm:self-auto">
+                        <button onclick="filterEvents('all')" id="filter-all-btn" class="px-3 py-1.5 rounded-lg font-semibold bg-purple-600 text-white transition-all">
+                            Todos
+                        </button>
+                        <button onclick="filterEvents('today')" id="filter-today-btn" class="px-3 py-1.5 rounded-lg font-semibold text-slate-400 hover:text-white transition-all">
+                            Hoje
+                        </button>
+                        <button onclick="filterEvents('meetings')" id="filter-meetings-btn" class="px-3 py-1.5 rounded-lg font-semibold text-slate-400 hover:text-white transition-all">
+                            Reuniões
+                        </button>
+                        <button onclick="filterEvents('tasks')" id="filter-tasks-btn" class="px-3 py-1.5 rounded-lg font-semibold text-slate-400 hover:text-white transition-all">
+                            Tarefas
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Events Timeline Cards -->
+                <div class="glass-panel rounded-2xl overflow-hidden shadow-xl">
+                    <div class="p-4 bg-slate-900/60 border-b border-slate-900 flex justify-between items-center">
+                        <span id="events-list-title" class="text-xs text-slate-400 font-semibold">Compromissos Agendados</span>
+                        <button onclick="openEventModal()" class="text-xs font-semibold text-purple-400 hover:text-purple-300 flex items-center space-x-1 transition-all">
+                            <i data-lucide="plus" class="h-3.5 w-3.5"></i>
+                            <span>Novo agendamento</span>
+                        </button>
+                    </div>
+
+                    <!-- Events list container -->
+                    <div id="events-list-container" class="p-6 space-y-4 max-h-[500px] overflow-y-auto">
+                        <div class="p-8 text-center text-slate-500">
+                            <i data-lucide="refresh-cw" class="h-8 w-8 mx-auto mb-2 animate-spin text-slate-600"></i>
+                            <p class="text-sm">Carregando compromissos...</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="mt-auto border-t border-slate-900 py-4 px-6 text-center text-xs text-slate-500 bg-slate-950/80">
+        <p>© 2026 Routine • Criado para otimizar sua vida de forma elegante e descomplicada em qualquer sistema operacional.</p>
+    </footer>
+
+    <!-- ==========================================
+         MODALS & DIALOGS
+         ========================================== -->
+
+    <!-- Modal 1: Add/Edit Routine Habit -->
+    <div id="routine-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm hidden transition-all duration-300">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl transform scale-95 transition-all">
+            <!-- Header -->
+            <div class="p-6 border-b border-slate-800 flex justify-between items-center bg-gradient-to-r from-slate-900 to-purple-950/20">
+                <div class="flex items-center space-x-2">
+                    <div class="p-1.5 rounded-lg bg-purple-500/10 text-purple-400">
+                        <i data-lucide="list-todo" class="h-5 w-5"></i>
+                    </div>
+                    <h3 id="routine-modal-title" class="font-outfit text-lg font-bold text-white">Criar Novo Hábito de Rotina</h3>
+                </div>
+                <button onclick="closeRoutineModal()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-all">
+                    <i data-lucide="x" class="h-5 w-5"></i>
+                </button>
+            </div>
+            <!-- Form -->
+            <form id="routine-form" onsubmit="saveRoutine(event)" class="p-6 space-y-4">
+                <input type="hidden" id="routine-id-input" />
+                
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Qual é o hábito/tarefa?</label>
+                    <input type="text" id="routine-title-input" placeholder="Ex: Caminhada, Ler Livro, Dev Daily" required
+                           class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all" />
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Horário de Início</label>
+                        <input type="time" id="routine-time-input" required
+                               class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-purple-500 transition-all" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Categoria</label>
+                        <select id="routine-category-input" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-slate-300 focus:outline-none focus:border-purple-500 transition-all">
+                            <option value="Trabalho">Trabalho</option>
+                            <option value="Saúde">Saúde</option>
+                            <option value="Pessoal">Pessoal</option>
+                            <option value="Lazer">Lazer</option>
+                            <option value="Estudo">Estudo</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="pt-4 flex space-x-3">
+                    <button type="button" onclick="closeRoutineModal()" class="flex-1 bg-slate-950 hover:bg-slate-850 border border-slate-800 text-slate-400 hover:text-white font-semibold py-3 rounded-xl text-sm transition-all">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="flex-1 bg-purple-600 hover:bg-purple-500 text-white font-semibold py-3 rounded-xl text-sm shadow-lg shadow-purple-600/20 transition-all">
+                        Confirmar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 2: Add/Edit Scheduled Event / Meeting -->
+    <div id="event-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm hidden transition-all duration-300">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl transform scale-95 transition-all">
+            <!-- Header -->
+            <div class="p-6 border-b border-slate-800 flex justify-between items-center bg-gradient-to-r from-slate-900 to-purple-950/20">
+                <div class="flex items-center space-x-2">
+                    <div class="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400">
+                        <i data-lucide="calendar-plus" class="h-5 w-5"></i>
+                    </div>
+                    <h3 id="event-modal-title" class="font-outfit text-lg font-bold text-white">Agendar Novo Compromisso</h3>
+                </div>
+                <button onclick="closeEventModal()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-all">
+                    <i data-lucide="x" class="h-5 w-5"></i>
+                </button>
+            </div>
+            <!-- Form -->
+            <form id="event-form" onsubmit="saveEvent(event)" class="p-6 space-y-4">
+                <input type="hidden" id="event-id-input" />
+                
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Título do Evento ou Reunião</label>
+                    <input type="text" id="event-title-input" placeholder="Ex: Reunião com Cliente, Dentista, Entrega de Projeto" required
+                           class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all" />
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Descrição / Notas detalhadas</label>
+                    <textarea id="event-desc-input" rows="2" placeholder="Informações adicionais, links de reuniões, etc..."
+                              class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-purple-500 transition-all"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Data</label>
+                        <input type="date" id="event-date-input" required
+                               class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-purple-500 transition-all" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Horário</label>
+                        <input type="time" id="event-time-input" required
+                               class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-purple-500 transition-all" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Tipo / Categoria</label>
+                        <select id="event-category-input" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-slate-300 focus:outline-none focus:border-purple-500 transition-all">
+                            <option value="Reunião">Reunião 🤝</option>
+                            <option value="Trabalho">Trabalho 💻</option>
+                            <option value="Tarefa">Tarefa 📝</option>
+                            <option value="Pessoal">Pessoal 👤</option>
+                            <option value="Saúde">Saúde 🏥</option>
+                            <option value="Importante">Urgente/Importante ⚠️</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="pt-4 flex space-x-3">
+                    <button type="button" onclick="closeEventModal()" class="flex-1 bg-slate-950 hover:bg-slate-850 border border-slate-800 text-slate-400 hover:text-white font-semibold py-3 rounded-xl text-sm transition-all">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="flex-1 bg-purple-600 hover:bg-purple-500 text-white font-semibold py-3 rounded-xl text-sm shadow-lg shadow-purple-600/20 transition-all">
+                        Confirmar Agendamento
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Live Toast Alert Notification System -->
+    <div id="toast-container" class="fixed bottom-6 right-6 z-50 space-y-3 pointer-events-none">
+        <!-- Toast templates inserted here dynamically -->
+    </div>
+
+    <!-- Main JavaScript Logic Link -->
+    <script src="/static/js/app.js"></script>
+    
+    <!-- PWA Service Worker Registration & Installation Event handlers -->
+    <script>
+        let deferredPrompt;
+        const installBanner = document.getElementById('pwa-install-banner');
+        const installBtn = document.getElementById('pwa-install-btn');
+
+        // Register Service Worker for offline support & installability
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/service-worker.js')
+                    .then((reg) => {
+                        console.log('[PWA] Service Worker registered successfully with scope: ', reg.scope);
+                    })
+                    .catch((err) => {
+                        console.error('[PWA] Service Worker registration failed: ', err);
+                    });
+            });
+        }
+
+        // Before Install Prompt Handler (Chrome, Edge, Android)
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            if (installBanner && !localStorage.getItem('pwa-prompt-dismissed')) {
+                installBanner.classList.remove('hidden');
+                installBanner.classList.add('flex');
+            }
+        });
+
+        // Trigger Install when clicking button
+        if (installBtn) {
+            installBtn.addEventListener('click', async () => {
+                if (!deferredPrompt) return;
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                console.log(`[PWA] User response to the install prompt: ${outcome}`);
+                deferredPrompt = null;
+                dismissPwaPrompt();
+            });
+        }
+
+        function dismissPwaPrompt() {
+            if (installBanner) {
+                installBanner.classList.add('hidden');
+                installBanner.classList.remove('flex');
+            }
+            localStorage.setItem('pwa-prompt-dismissed', 'true');
+        }
+    </script>
+</body>
+</html>
